@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": "0.1.0",
+  "generatedAtUtc": "2026-12-25T00:00:00Z",
+  "games": [
+    {
+      "id": "the-forest",
+      "name": "The Forest",
+      "genre": "Выживание / хоррор",
+      "platform": "Windows",
+      "store": "Steam",
+      "storeId": "242760",
+      "executable": "TheForest.exe",
+      "description": "Первый игровой модуль GIROY.",
+      "trainerCount": 14,
+      "module": {
+        "id": "the-forest",
+        "version": "0.14.0",
+        "runtime": "BepInEx 5",
+        "engine": "Unity 5.6.5",
+        "packageUrl": "",
+        "sha256": "",
+        "supportedModes": [
+          "singleplayer"
+        ]
+      }
+    }
+  ]
+}
