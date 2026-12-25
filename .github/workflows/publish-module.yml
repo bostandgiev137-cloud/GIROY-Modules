@@ -1,0 +1,106 @@
+name: Publish GIROY module
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Версия The Forest (X.Y.Z)'
+        required: true
+        default: '0.14.0'
+        type: string
+      sha256:
+        description: 'SHA-256 проверенного архива'
+        required: true
+        default: '97a63c920708a9d09a77a78a4f623be28a2e4621a5a018d783796e557ac8a100'
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: giroy-publish-module
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+      EXPECTED_SHA: ${{ inputs.sha256 }}
+    steps:
+      - name: Check out repository
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$ ]]
+          [[ "$EXPECTED_SHA" =~ ^[a-fA-F0-9]{64}$ ]]
+          git clone --single-branch --branch main "https://github.com/${GITHUB_REPOSITORY}.git" repo
+          cd repo
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Verify package and prepare catalog
+        working-directory: repo
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import datetime, hashlib, json, os, pathlib, re, zipfile
+          version = os.environ['VERSION']
+          name = f'GIROY-TheForest-{version}-module.zip'
+          package = pathlib.Path('packages') / name
+          if not package.is_file() or package.stat().st_size > 100 * 1024 * 1024:
+              raise SystemExit('Missing or oversized package')
+          with package.open('rb') as stream:
+              digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+          if digest != os.environ['EXPECTED_SHA'].lower():
+              raise SystemExit('SHA-256 mismatch')
+          with zipfile.ZipFile(package) as archive:
+              if sorted(archive.namelist()) != ['GIROY.TheForest.dll', 'README.txt']:
+                  raise SystemExit('Unexpected ZIP contents')
+              if sum(i.file_size for i in archive.infolist()) > 100 * 1024 * 1024 or archive.testzip() is not None:
+                  raise SystemExit('Invalid ZIP')
+          path = pathlib.Path('catalog/games.json')
+          catalog = json.loads(path.read_text(encoding='utf-8'))
+          assert catalog['schemaVersion'] == 1
+          games = [g for g in catalog['games'] if g['id'] == 'the-forest']
+          assert len(games) == 1
+          module = games[0]['module']
+          assert module['id'] == 'the-forest' and module.get('supportedModes') == ['singleplayer']
+          def parts(value):
+              if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', value):
+                  raise SystemExit('Invalid version')
+              return tuple(map(int, value.split('.')))
+          if parts(version) < parts(module['version']):
+              raise SystemExit('Downgrade refused')
+          if module['version'] == version and module.get('sha256') and module['sha256'].lower() != digest:
+              raise SystemExit('Different hash for existing version')
+          url = f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/releases/download/the-forest-v{version}/{name}'
+          changes = dict(version=version, packageUrl=url, sha256=digest)
+          if any(module.get(k) != v for k, v in changes.items()):
+              module.update(changes)
+              a,b,c = parts(catalog['catalogVersion'])
+              catalog['catalogVersion'] = f'{a}.{b}.{c+1}'
+              catalog['generatedAtUtc'] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
+              path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
+          PY
+      - name: Publish and verify release
+        working-directory: repo
+        run: |
+          set -euo pipefail
+          tag="the-forest-v$VERSION"
+          name="GIROY-TheForest-$VERSION-module.zip"
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" "packages/$name" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "The Forest — $VERSION" --notes "Тестовый модуль GIROY для одиночной игры. Требуется BepInEx 5." --prerelease --latest=false
+          fi
+          test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')" = false
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$name" --dir "$tmp"
+          printf '%s  %s\n' "${EXPECTED_SHA,,}" "$tmp/$name" | sha256sum -c -
+      - name: Update catalog
+        working-directory: repo
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- catalog/games.json; then exit 0; fi
+          gh auth setup-git
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- catalog/games.json
+          git commit -m "Publish The Forest module $VERSION"
+          git push origin HEAD:main
