@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "0.1.1",
-  "generatedAtUtc": "2026-12-25T09:41:33Z",
+  "catalogVersion": "0.1.2",
+  "generatedAtUtc": "2026-12-25T23:16:20Z",
   "games": [
     {
       "id": "the-forest",
@@ -15,13 +15,14 @@
       "trainerCount": 14,
       "module": {
         "id": "the-forest",
-        "version": "0.14.0",
+        "version": "0.14.3",
         "runtime": "BepInEx 5",
         "engine": "Unity 5.6.5",
-        "packageUrl": "https://github.com/bostandgiev137-cloud/GIROY-Modules/releases/download/the-forest-v0.14.0/GIROY-TheForest-0.14.0-module.zip",
-        "sha256": "97a63c920708a9d09a77a78a4f623be28a2e4621a5a018d783796e557ac8a100",
+        "packageUrl": "https://github.com/bostandgiev137-cloud/GIROY-Modules/releases/download/the-forest-v0.14.3/GIROY-TheForest-0.14.3-module.zip",
+        "sha256": "bfe54410aff98398e3e2b60b9747e30f48dbf3f3bfb5bc87a830faacc753d777",
         "supportedModes": [
-          "singleplayer"
+          "singleplayer",
+          "coop"
         ]
       }
     }
