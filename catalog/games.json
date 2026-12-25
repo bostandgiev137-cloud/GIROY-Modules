@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "0.1.0",
-  "generatedAtUtc": "2026-12-25T00:00:00Z",
+  "catalogVersion": "0.1.1",
+  "generatedAtUtc": "2026-12-25T09:41:33Z",
   "games": [
     {
       "id": "the-forest",
@@ -18,8 +18,8 @@
         "version": "0.14.0",
         "runtime": "BepInEx 5",
         "engine": "Unity 5.6.5",
-        "packageUrl": "",
-        "sha256": "",
+        "packageUrl": "https://github.com/bostandgiev137-cloud/GIROY-Modules/releases/download/the-forest-v0.14.0/GIROY-TheForest-0.14.0-module.zip",
+        "sha256": "97a63c920708a9d09a77a78a4f623be28a2e4621a5a018d783796e557ac8a100",
         "supportedModes": [
           "singleplayer"
         ]
