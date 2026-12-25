@@ -5,12 +5,12 @@ on:
       version:
         description: 'Версия The Forest (X.Y.Z)'
         required: true
-        default: '0.14.0'
+        default: '0.14.3'
         type: string
       sha256:
         description: 'SHA-256 проверенного архива'
         required: true
-        default: '97a63c920708a9d09a77a78a4f623be28a2e4621a5a018d783796e557ac8a100'
+        default: 'bfe54410aff98398e3e2b60b9747e30f48dbf3f3bfb5bc87a830faacc753d777'
         type: string
 permissions:
   contents: write
@@ -61,7 +61,8 @@ jobs:
           games = [g for g in catalog['games'] if g['id'] == 'the-forest']
           assert len(games) == 1
           module = games[0]['module']
-          assert module['id'] == 'the-forest' and module.get('supportedModes') == ['singleplayer']
+          assert module['id'] == 'the-forest'
+          assert module.get('supportedModes') in (['singleplayer'], ['singleplayer', 'coop'])
           def parts(value):
               if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', value):
                   raise SystemExit('Invalid version')
@@ -72,6 +73,8 @@ jobs:
               raise SystemExit('Different hash for existing version')
           url = f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/releases/download/the-forest-v{version}/{name}'
           changes = dict(version=version, packageUrl=url, sha256=digest)
+          if version == '0.14.3':
+              changes['supportedModes'] = ['singleplayer', 'coop']
           if any(module.get(k) != v for k, v in changes.items()):
               module.update(changes)
               a,b,c = parts(catalog['catalogVersion'])
@@ -86,7 +89,7 @@ jobs:
           tag="the-forest-v$VERSION"
           name="GIROY-TheForest-$VERSION-module.zip"
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$tag" "packages/$name" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "The Forest — $VERSION" --notes "Тестовый модуль GIROY для одиночной игры. Требуется BepInEx 5." --prerelease --latest=false
+            gh release create "$tag" "packages/$name" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "The Forest — $VERSION" --notes "Тестовый модуль GIROY. Требуется BepInEx 5. Кооператив — только с разрешёнными игровыми действиями; совместимость проверяется." --prerelease --latest=false
           fi
           test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')" = false
           tmp="$(mktemp -d)"
