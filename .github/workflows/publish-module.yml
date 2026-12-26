@@ -5,12 +5,12 @@ on:
       version:
         description: 'Версия The Forest (X.Y.Z)'
         required: true
-        default: '0.14.3'
+        default: '0.14.5'
         type: string
       sha256:
         description: 'SHA-256 проверенного архива'
         required: true
-        default: 'bfe54410aff98398e3e2b60b9747e30f48dbf3f3bfb5bc87a830faacc753d777'
+        default: 'd5095105b76b02c415a80270d5396f172487a373ff2d123c9f7aabef6c82d7eb'
         type: string
 permissions:
   contents: write
@@ -73,7 +73,7 @@ jobs:
               raise SystemExit('Different hash for existing version')
           url = f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/releases/download/the-forest-v{version}/{name}'
           changes = dict(version=version, packageUrl=url, sha256=digest)
-          if version == '0.14.3':
+          if version in ('0.14.3', '0.14.5'):
               changes['supportedModes'] = ['singleplayer', 'coop']
           if any(module.get(k) != v for k, v in changes.items()):
               module.update(changes)
